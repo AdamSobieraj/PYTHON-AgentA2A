@@ -23,7 +23,7 @@ concurrency:
 
 jobs:
   testcontainers:
-    name: real Postgres / Redis / object storage
+    name: real Postgres / Redis
     if: vars.INTEGRATION_ENABLED == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 25

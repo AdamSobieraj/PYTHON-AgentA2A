@@ -50,8 +50,9 @@ test-contracts:
 test-contracts-docker:
 	AGENT_A2A_DOCKER_TESTS=1 uv run pytest tests/contracts -m "not live"
 
-## Docker tier: real Postgres/Redis/S3 from Testcontainers, tags pinned in
-## tests/containers.py.
+## Docker tier: real Postgres/Redis from Testcontainers, tags pinned in
+## tests/containers.py. No object storage: this service has no storage port, so
+## there is nothing for a MinIO container to serve (see docker-compose.yml).
 test-integration: test-contracts-docker
 	AGENT_A2A_DOCKER_TESTS=1 uv run pytest tests/integration -m "not live"
 

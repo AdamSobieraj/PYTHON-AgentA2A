@@ -44,7 +44,7 @@ jobs:
       # Infrastructure comes from the same tags the tests pin, so a green E2E run
       # means the same thing locally as it does here.
       - name: Start infrastructure
-        run: docker compose up -d postgres redis minio
+        run: docker compose up -d postgres redis
 
       - name: Start the service
         env:

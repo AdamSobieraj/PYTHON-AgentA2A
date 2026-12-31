@@ -19,9 +19,6 @@ POSTGRES_IMAGE: Final = 'postgres:16.4-alpine'
 #: Redis — cache/queue tier, once a feature uses it.
 REDIS_IMAGE: Final = 'redis:7.4-alpine'
 
-#: S3-compatible object storage tier, once a feature uses it.
-MINIO_IMAGE: Final = 'minio/minio:RELEASE.2024-08-17T01-24-54Z'
-
 #: Testcontainers waits for a healthy service before the first test runs. The
 #: wait strategies live with the fixture that starts the container, not here.
 DEFAULT_WAIT_TIMEOUT_SECONDS: Final = 60

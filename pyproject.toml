@@ -16,6 +16,11 @@ dependencies = [
     "pydantic>=2.0.0",
     "pydantic-settings>=2.0.0",
     "fastapi>=0.110.0",
+    # app/middleware.py imports starlette.requests/responses/middleware.base
+    # directly, so it is a direct dependency, not a transitive one. The version
+    # is whatever fastapi resolves; the floor only documents that we need the
+    # BaseHTTPMiddleware API, not a specific release.
+    "starlette>=0.40.0",
     "grpcio>=1.60.0",
     "uvicorn>=0.40.0",
     "click>=8.0.0",
