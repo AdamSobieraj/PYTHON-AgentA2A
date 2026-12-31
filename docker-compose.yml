@@ -61,8 +61,14 @@ services:
         APP_VERSION: ${APP_VERSION:-0.0.0.dev0}
         GIT_SHA: ${GIT_SHA:-unknown}
     image: agent-a2a:${APP_VERSION:-0.0.0.dev0}
+    # Optional on purpose: `.env` holds the secrets, and secrets never live in
+    # the repo, so a fresh clone (and a CI runner) has no such file. With
+    # `required: false` compose starts the service anyway and it takes its
+    # credentials from the environment instead — locally you create it from
+    # `.env.example`, in CI the E2E workflow writes it from repository secrets.
     env_file:
-      - .env
+      - path: .env
+        required: false
     environment:
       # Point the service at the infrastructure above rather than at a host.
       METRICS_STORAGE_TYPE: ${METRICS_STORAGE_TYPE:-postgres}

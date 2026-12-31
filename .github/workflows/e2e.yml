@@ -46,17 +46,35 @@ jobs:
       - name: Start infrastructure
         run: docker compose up -d postgres redis
 
-      - name: Start the service
+      # The service takes its credentials from `.env` (see docker-compose.yml).
+      # Exporting them on the step would not be enough: compose only forwards a
+      # variable the file names, and a fresh checkout has no `.env` at all — which
+      # is what made `docker compose up -d service` fail with "env file .env not
+      # found". Writing it here reproduces exactly what a developer does after
+      # copying `.env.example`, so CI and the laptop run the same configuration.
+      - name: Write the runtime env file
         env:
           CHAT_BASE_URL: ${{ secrets.E2E_CHAT_BASE_URL }}
           CHAT_MODEL: ${{ secrets.E2E_CHAT_MODEL }}
           CHAT_API_KEY: ${{ secrets.E2E_CHAT_API_KEY }}
-          METRICS_STORAGE_TYPE: postgres
-          METRICS_DB_HOST: localhost
-          METRICS_DB_USER: postgres
-          METRICS_DB_PASSWORD: postgres
-          METRICS_DB_NAME: rag_metrics
-          APP_PROFILE: e2e
+        run: |
+          set -eu
+          : "${CHAT_BASE_URL:?the E2E_CHAT_BASE_URL repository secret is not set}"
+          : "${CHAT_MODEL:?the E2E_CHAT_MODEL repository secret is not set}"
+          {
+            printf 'CHAT_BASE_URL=%s\n' "$CHAT_BASE_URL"
+            printf 'CHAT_MODEL=%s\n' "$CHAT_MODEL"
+            printf 'CHAT_API_KEY=%s\n' "${CHAT_API_KEY:-EMPTY}"
+            printf 'METRICS_DB_USER=postgres\n'
+            printf 'METRICS_DB_PASSWORD=postgres\n'
+            printf 'METRICS_DB_NAME=rag_metrics\n'
+            printf 'APP_PROFILE=e2e\n'
+          } > .env
+
+      # Everything else the container needs is either a literal in the compose
+      # file (METRICS_DB_HOST=postgres) or a default there, so no further
+      # interpolation variables are required from the runner.
+      - name: Start the service
         run: docker compose up -d service
 
       - name: Wait for readiness
