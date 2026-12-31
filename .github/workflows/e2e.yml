@@ -79,6 +79,14 @@ jobs:
             printf 'METRICS_DB_PASSWORD=postgres\n'
             printf 'METRICS_DB_NAME=rag_metrics\n'
             printf 'APP_PROFILE=e2e\n'
+            # INTERNAL_MCP_URL / ATLASSIAN_MCP_URL are deliberately absent. Their
+            # defaults in config.py name the developer's own tool servers, and
+            # McpSettings inherits `env_ignore_empty=True`, so writing an empty
+            # value here would be discarded by pydantic-settings and change
+            # nothing. The agent therefore logs a failed MCP connection per server
+            # on a runner; that is expected, it does not affect the journeys, and
+            # silencing it properly means giving the upstream MCP list a knob in
+            # the profiled config (config/e2e.json), which does not exist yet.
           } > .env
 
       # Everything else the container needs is either a literal in the compose

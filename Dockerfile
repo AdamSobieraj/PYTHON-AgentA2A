@@ -78,6 +78,14 @@ RUN find /app/.venv -type d -name '__pycache__' -prune -exec rm -rf {} + 2>/dev/
 ENV PATH="/app/.venv/bin:$PATH" \
     PYTHONUNBUFFERED=1
 
+# Bind every interface. The settings default (A2A_HOST=localhost) is right on a
+# laptop and fatal in a container: a process bound to the container's loopback is
+# unreachable through a published port, so `docker compose up` would start healthy
+# and never answer. ServerSettings.public_host already maps 0.0.0.0/:: back to
+# 127.0.0.1 for the agent card, so advertising stays sane; override A2A_HOST at
+# run time if the card must name a routable address.
+ENV A2A_HOST=0.0.0.0
+
 # A2A agent service: HTTP (JSON-RPC/REST) + gRPC (1.0) + gRPC 0.3 compat.
 # Long-running server. Requires CHAT_BASE_URL and CHAT_MODEL at runtime.
 EXPOSE 10000 10001 10002
