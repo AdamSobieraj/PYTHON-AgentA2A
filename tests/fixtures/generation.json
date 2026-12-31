@@ -1,0 +1,9 @@
+{
+  "query": "what is a hexagonal port",
+  "answer": "A port is an interface the domain declares and an adapter implements.",
+  "context_length": 1280,
+  "tokens_used": 312,
+  "latency_ms": 1900,
+  "cost": 0.00042,
+  "timestamp": "2024-01-01T00:00:00+00:00"
+}

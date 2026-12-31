@@ -1,0 +1,62 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+*.whl
+*.tar.gz
+
+# env / secrets — never committed. `.env.example` is the documented template and
+# stays tracked; every other .env* variant (local, production, *.env) is ignored.
+.env
+.env.*
+!.env.example
+
+# Key material and local TLS. `root-ca.pem` is a public CA certificate that the
+# Dockerfile COPYs into the image, so it is the one tracked exception; private keys
+# and credential files are never committed.
+*.pem
+!root-ca.pem
+*.key
+*.p12
+*.pfx
+service-account*.json
+
+# IDE
+.idea/
+.vscode/
+
+# Claude Code: project-level settings may be committed, personal local ones may not.
+.claude/settings.local.json
+
+# caches
+.ruff_cache/
+.pytest_cache/
+.mypy_cache/
+
+# coverage artifacts (scripts/check_coverage.py writes coverage.json)
+.coverage
+.coverage.*
+coverage.json
+coverage.xml
+htmlcov/
+
+# Local metrics data written by the file adapter (METRICS_FILE_PATH). Fixtures are
+# data the tests validate against, so they stay tracked.
+rag_metrics.jsonl
+*.jsonl
+!tests/fixtures/**/*.jsonl
+
+# Test / scan output that CI produces on its own runner
+*.sarif
+*.log
+
+# Local tooling that is not part of the service
+claude-lm.sh
+
+# OS noise
+.DS_Store
+Thumbs.db

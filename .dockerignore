@@ -1,0 +1,27 @@
+# Secrets and local environment never enter the image.
+.env
+.env.example
+.git
+.github
+.idea
+.vscode
+.claude
+
+# Build/tool caches — rebuilt inside the image, never copied in.
+__pycache__
+*.py[cod]
+.venv
+.mypy_cache
+.ruff_cache
+.pytest_cache
+.coverage
+coverage.json
+coverage.xml
+*.egg-info
+
+# Test code does not ship in the runtime image.
+tests
+
+# TLS material: only the local CA the service must trust is copied.
+*.pem
+!root-ca.pem

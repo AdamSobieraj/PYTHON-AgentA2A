@@ -1,0 +1,89 @@
+name: E2E
+
+# CLAUDE.md: build the Docker image, run it with a test profile, and drive the
+# critical user journeys over HTTP. The journeys in tests/e2e/ are written to
+# work two ways — in-process (the laptop, no daemon) and against E2E_BASE_URL
+# (this workflow, the built image). Same assertions either way.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  journeys:
+    name: HTTP journeys against the built image
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: docker/setup-buildx-action@v3
+
+      - name: Build the image this workflow runs
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: false
+          load: true
+          tags: agent-a2a:e2e
+          build-args: |
+            APP_VERSION=${{ github.ref_name }}
+            GIT_SHA=${{ github.sha }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      # Infrastructure comes from the same tags the tests pin, so a green E2E run
+      # means the same thing locally as it does here.
+      - name: Start infrastructure
+        run: docker compose up -d postgres redis minio
+
+      - name: Start the service
+        env:
+          CHAT_BASE_URL: ${{ secrets.E2E_CHAT_BASE_URL }}
+          CHAT_MODEL: ${{ secrets.E2E_CHAT_MODEL }}
+          CHAT_API_KEY: ${{ secrets.E2E_CHAT_API_KEY }}
+          METRICS_STORAGE_TYPE: postgres
+          METRICS_DB_HOST: localhost
+          METRICS_DB_USER: postgres
+          METRICS_DB_PASSWORD: postgres
+          METRICS_DB_NAME: rag_metrics
+          APP_PROFILE: e2e
+        run: docker compose up -d service
+
+      - name: Wait for readiness
+        run: |
+          for _ in $(seq 1 60); do
+            if curl -fsS http://localhost:10000/readyz >/dev/null 2>&1; then
+              echo "ready"
+              exit 0
+            fi
+            sleep 2
+          done
+          docker compose logs service
+          exit 1
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies (frozen)
+        run: uv sync --frozen --extra dev
+
+      - name: E2E tier (HTTP journeys against the image)
+        env:
+          E2E_BASE_URL: http://localhost:10000
+        run: uv run pytest tests/e2e -q -m e2e
+
+      - name: Teardown
+        if: always()
+        run: docker compose down -v --remove-orphans

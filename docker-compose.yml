@@ -1,0 +1,95 @@
+# Local development infrastructure.
+#
+# CLAUDE.md: *"The same container images back local development … so 'works in
+# test' and 'works locally' mean the same thing."* Every tag below is the one
+# exported by ``tests/containers.py``; ``scripts/check_compose.py`` fails the
+# gate if a tag here drifts from that module.
+#
+#   docker compose up -d          # infra only: postgres, redis, minio
+#   docker compose up             # infra + the service image
+#
+# No secrets live in this file. The service reads its credentials from the
+# environment at runtime; the values below are the local-dev defaults that
+# ``.env.example`` documents.
+
+name: agent-a2a
+
+x-postgres-env: &postgres-env
+  POSTGRES_USER: ${METRICS_DB_USER:-postgres}
+  POSTGRES_PASSWORD: ${METRICS_DB_PASSWORD:-postgres}
+  POSTGRES_DB: ${METRICS_DB_NAME:-rag_metrics}
+
+services:
+  postgres:
+    # Tag pinned in tests/containers.py::POSTGRES_IMAGE
+    image: postgres:16.4-alpine
+    environment: *postgres-env
+    ports:
+      - '${METRICS_DB_PORT:-5432}:5432'
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  redis:
+    # Tag pinned in tests/containers.py::REDIS_IMAGE
+    image: redis:7.4-alpine
+    command: ['redis-server', '--appendonly', 'no']
+    ports:
+      - '${REDIS_PORT:-6379}:6379'
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  minio:
+    # Tag pinned in tests/containers.py::MINIO_IMAGE
+    image: minio/minio:RELEASE.2024-08-17T01-24-54Z
+    command: ['server', '/data', '--console-address', ':9001']
+    environment:
+      MINIO_ROOT_USER: ${S3_ACCESS_KEY:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${S3_SECRET_KEY:-minioadmin}
+    ports:
+      - '${S3_PORT:-9000}:9000'
+      - '9001:9001'
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ['CMD', 'mc', 'ready', 'local']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        APP_VERSION: ${APP_VERSION:-0.0.0.dev0}
+        GIT_SHA: ${GIT_SHA:-unknown}
+    image: agent-a2a:${APP_VERSION:-0.0.0.dev0}
+    env_file:
+      - .env
+    environment:
+      # Point the service at the infrastructure above rather than at a host.
+      METRICS_STORAGE_TYPE: ${METRICS_STORAGE_TYPE:-postgres}
+      METRICS_DB_HOST: postgres
+      METRICS_DB_PORT: '5432'
+      CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:-}
+    ports:
+      - '${SERVER_HTTP_PORT:-10000}:10000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  minio-data:

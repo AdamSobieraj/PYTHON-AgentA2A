@@ -1,0 +1,25 @@
+{
+  "agent": {
+    "name": "Deep Research Agent",
+    "description": "Helps with deep research and system analysis.",
+    "skill_id": "system_analysis",
+    "skill_name": "System Analysis Tool",
+    "skill_tags": ["system-analysis", "research"],
+    "temperature": 0,
+    "refresh_interval_seconds": 30,
+    "supported_input_modes": ["text"],
+    "supported_output_modes": ["text", "task-status"]
+  },
+  "pagination": {
+    "default_limit": 100,
+    "max_limit": 1000
+  },
+  "mcp": {
+    "request_timeout_seconds": 30,
+    "reconnect_backoff_seconds": 5
+  },
+  "features": {
+    "langfuse_tracing": false,
+    "rag_metrics": true
+  }
+}

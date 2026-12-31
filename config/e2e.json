@@ -1,0 +1,11 @@
+{
+  "_comment": "Profile for the E2E tier (APP_PROFILE=e2e). Only the keys that differ from default.json belong here; secrets never do. Selected by the e2e workflow, which starts the image with this profile.",
+  "features": {
+    "langfuse_tracing": false,
+    "rag_metrics": true
+  },
+  "pagination": {
+    "default_limit": 100,
+    "max_limit": 1000
+  }
+}

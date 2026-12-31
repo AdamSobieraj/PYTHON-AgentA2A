@@ -1,0 +1,13 @@
+{
+  "query": "what is a hexagonal port",
+  "collection_name": "docs",
+  "num_results": 4,
+  "top_scores": [0.91, 0.88, 0.74, 0.61],
+  "avg_score": 0.785,
+  "latency_ms": 42,
+  "timestamp": "2024-01-01T00:00:00+00:00",
+  "embedding_latency_ms": 18,
+  "search_latency_ms": 21,
+  "strategy": "hybrid",
+  "retrieved_ids": ["doc-1", "doc-2", "doc-3", "doc-4"]
+}

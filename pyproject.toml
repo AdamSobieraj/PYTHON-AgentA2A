@@ -1,0 +1,154 @@
+[project]
+name = "python-agent-a2a"
+version = "0.1.0"
+description = "A2A (agent-to-agent) protocol agent: google-adk ReAct over MCP tools, served over HTTP (JSON-RPC/REST) + gRPC (1.0 + 0.3 compat)"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = "==3.12.*"
+dependencies = [
+    "a2a-sdk>=1.0.0a0",
+    "google-adk>=1.24.1",
+    "langchain-core>=1.2.7",
+    "langchain-openai>=1.1.7",
+    "langgraph>=1.0.8",
+    "langfuse>=3.13.0",
+    "pydantic>=2.0.0",
+    "pydantic-settings>=2.0.0",
+    "fastapi>=0.110.0",
+    "grpcio>=1.60.0",
+    "uvicorn>=0.40.0",
+    "click>=8.0.0",
+    "openai>=1.0.0",
+    "mcp[cli]>=1.26.0",
+    "httpx>=0.28.1",
+    # openai 3.x transports over httpx2 (pydantic's fork) and types its error
+    # surface against it; declared so the tests can build SDK-shaped errors and
+    # the lockfile keeps the version openai resolves against pinned.
+    "httpx2>=2.12.0",
+    "python-dotenv>=1.2.1",
+    "psycopg2-binary>=2.9.9",
+    "structlog>=24.1.0",
+    "alembic>=1.20.1",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.23.0",
+    "pytest-cov>=4.1.0",
+    "ruff>=0.6.0",
+    "mypy>=1.11.0",
+    "respx>=0.21.0",
+    # Testcontainers tier (CLAUDE.md: a port's real implementation is exercised
+    # against the real thing where a fake cannot reproduce the behaviour under
+    # test — query planner, transaction semantics, vendor-specific SQL). Only
+    # needed to run `make test-integration`; the shipped image does not carry it.
+    "testcontainers>=4.8.0",
+]
+
+[project.scripts]
+agent-a2a = "agent_a2a.main:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/agent_a2a"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+# ==============================================================================
+# Quality gate — the single definition of "done" for this repo.
+# `make check` runs: ruff format --check, ruff check, mypy, pytest.
+# ==============================================================================
+
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+src = ["src", "tests"]
+extend-exclude = ["migrations"]
+
+[tool.ruff.lint]
+select = [
+    "E", "W",     # pycodestyle
+    "F",           # pyflakes
+    "I",           # isort
+    "UP",          # pyupgrade
+    "B",           # flake8-bugbear
+    "SIM",         # flake8-simplify
+    "T20",         # ban `print` in production code
+    "ANN",         # flake8-annotations: no untyped defs, no implicit Any
+    "ASYNC",       # flake8-async
+    "S",           # bandit: security
+    "C4",          # comprehensions
+    "PIE",         # misc lints
+    "RUF",         # ruff-specific
+]
+ignore = [
+    "ANN401",      # allow explicit Any where a vendor SDK is untyped at the boundary
+    "S101",         # asserts are fine in tests
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests are not production code: S101 asserts are the point of the tier, the
+# ANN* gaps are on inline fakes for untyped vendor SDKs, and T201 covers the
+# interactive console client under tests/integration.
+"tests/**" = ["S", "ANN201", "ANN001", "ANN202", "T201"]
+"src/agent_a2a/adapters/**" = ["S"]
+# Dev scripts report to stdout by design; they never ship in the runtime image.
+"scripts/**" = ["T201"]
+# The example console client *is* its stdout: printing is its user interface.
+"examples/cli.py" = ["T201"]
+
+[tool.ruff.format]
+quote-style = "single"
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+plugins = ["pydantic.mypy"]
+files = ["src", "tests"]
+# Vendor packages without type stubs are silenced at the import boundary only;
+# every first-party module is checked strictly.
+[[tool.mypy.overrides]]
+module = [
+    "a2a.*",
+    # Python 3.14+ stdlib (PEP 649 deferred annotations); absent on 3.12.
+    "annotationlib",
+    "langchain_core.*",
+    "langchain_openai.*",
+    "langgraph.*",
+    "langfuse.*",
+    "google.*",
+    "mcp.*",
+    "grpc.*",
+    "psycopg2.*",
+    "dotenv.*",
+    "click.*",
+    "openai.*",
+]
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+addopts = "-q --strict-markers --cov=agent_a2a --cov-report=term-missing"
+markers = [
+    "live: real third-party calls (never in CI)",
+    "docker: needs a real dependency from Testcontainers (tests/containers.py)",
+    "e2e: HTTP-level journey against the service under test",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["agent_a2a"]
+
+[tool.coverage.report]
+# CLAUDE.md sets the threshold per layer (domain/, schemas/, observability/,
+# config loading), which coverage.py's global `fail_under` cannot express.
+# `scripts/check_coverage.py` is the single place that enforces it.
+fail_under = 0
+precision = 1
+show_missing = true

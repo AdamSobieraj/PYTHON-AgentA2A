@@ -1,0 +1,70 @@
+name: Integration (Testcontainers)
+
+# CLAUDE.md: the Docker tier runs where a fake cannot faithfully reproduce the
+# behaviour under test — the real query planner, real migrations, real
+# transaction semantics. Everything else lives in the fast mocked tier, which
+# `ci.yml` already runs on every push.
+#
+# Gated on the `docker` profile: this job is skipped unless the repository
+# variable INTEGRATION_ENABLED is set to "true".
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  testcontainers:
+    name: real Postgres / Redis / object storage
+    if: vars.INTEGRATION_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: astral-sh/setup-uv@v7
+        with:
+          python-version: "3.12"
+          enable-cache: true
+
+      - name: Install dependencies (frozen)
+        run: uv sync --frozen --extra dev
+
+      # Images are pinned in tests/containers.py, not here: the workflow and the
+      # tests must never disagree about a tag.
+      - name: Verify the compose file still matches the pinned tags
+        run: uv run python scripts/check_compose.py
+
+      - name: Apply migrations against a real Postgres
+        env:
+          METRICS_STORAGE_TYPE: postgres
+        run: uv run alembic upgrade head
+
+      - name: Port contract tier against a real Postgres
+        env:
+          AGENT_A2A_DOCKER_TESTS: "1"
+        run: uv run pytest tests/contracts -m "not live" -q
+
+      - name: Testcontainers tier
+        env:
+          AGENT_A2A_DOCKER_TESTS: "1"
+        run: uv run pytest tests/integration -m "not live" -q
+
+      # CLAUDE.md: no container may survive a test run.
+      - name: Fail on leftover containers
+        run: |
+          leftover=$(docker ps -aq --filter "label=org.opencontainers.image.authors" | wc -l)
+          running=$(docker ps -q | wc -l)
+          echo "leftover=$leftover running=$running"
+          if [ "$running" -ne 0 ]; then
+            docker ps
+            exit 1
+          fi

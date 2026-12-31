@@ -1,0 +1,20 @@
+{
+  "retrieval": {
+    "query": "what is a hexagonal port",
+    "collection_name": "docs",
+    "num_results": 4,
+    "top_scores": [0.91, 0.88, 0.74, 0.61],
+    "avg_score": 0.785,
+    "latency_ms": 42,
+    "timestamp": "2024-01-01T00:00:00+00:00",
+    "strategy": "hybrid"
+  },
+  "generation": {
+    "query": "what is a hexagonal port",
+    "answer": "A port is an interface the domain declares and an adapter implements.",
+    "tokens_used": 312,
+    "latency_ms": 1900,
+    "timestamp": "2024-01-01T00:00:00+00:00"
+  },
+  "total_latency_ms": 1942
+}

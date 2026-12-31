@@ -1,0 +1,12 @@
+{
+  "model": "gemma-4-31b",
+  "section": "agent_generation",
+  "input_tokens": 1200,
+  "output_tokens": 312,
+  "total_tokens": 1512,
+  "cost_input": 0.00012,
+  "cost_output": 0.0003,
+  "cost_total": 0.00042,
+  "provider": "lm-studio",
+  "timestamp": "2024-01-01T00:00:00+00:00"
+}
