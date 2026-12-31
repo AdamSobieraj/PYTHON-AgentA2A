@@ -22,15 +22,24 @@ async def test_liveness_reports_the_build_identity(live: httpx.AsyncClient) -> N
     assert body['version']
 
 
-async def test_readiness_of_a_service_with_no_dependencies(
-    live: httpx.AsyncClient,
+async def test_readiness_reports_the_backing_checks_it_ran(
+    live: httpx.AsyncClient, deployed: bool
 ) -> None:
-    """No backing checks configured means nothing to be degraded about."""
+    """``/readyz`` names what it checked, so a degraded service says why.
+
+    The empty state is only empty for a composition with no backing checks. The
+    in-process client is wired that way on purpose, so there the claim is exact;
+    against a deployed service the operator decides what is connected (an E2E run
+    has the metrics repository), and what the endpoint promises is the shape —
+    a mapping of check name to boolean — not its contents.
+    """
     response = await live.get('/readyz')
     assert response.status_code == 200
     body = response.json()
     assert body['status'] == 'ready'
-    assert body['checks'] == {}
+    assert isinstance(body['checks'], dict)
+    if not deployed:
+        assert body['checks'] == {}
 
 
 async def test_empty_state_is_a_documented_empty_list(live: httpx.AsyncClient) -> None:

@@ -59,8 +59,18 @@ jobs:
           CHAT_API_KEY: ${{ secrets.E2E_CHAT_API_KEY }}
         run: |
           set -eu
-          : "${CHAT_BASE_URL:?the E2E_CHAT_BASE_URL repository secret is not set}"
-          : "${CHAT_MODEL:?the E2E_CHAT_MODEL repository secret is not set}"
+          # Every journey in tests/e2e/ drives /healthz, /readyz, /metrics/* and
+          # /openapi.json — none of them reaches the model. The service still
+          # refuses to boot without CHAT_BASE_URL/CHAT_MODEL, because
+          # ChatSettings validates them at startup, so when the repository
+          # secrets are not configured we point at a closed port instead of
+          # failing the run. Setting E2E_CHAT_BASE_URL and E2E_CHAT_MODEL turns
+          # this same workflow into real end-to-end coverage, with no change here.
+          if [ -z "${CHAT_BASE_URL:-}" ] || [ -z "${CHAT_MODEL:-}" ]; then
+            echo '::notice::E2E chat credentials are not configured; the journeys run against the HTTP contract only (no model call).'
+            CHAT_BASE_URL="${CHAT_BASE_URL:-http://127.0.0.1:9/v1}"
+            CHAT_MODEL="${CHAT_MODEL:-e2e-contract-only}"
+          fi
           {
             printf 'CHAT_BASE_URL=%s\n' "$CHAT_BASE_URL"
             printf 'CHAT_MODEL=%s\n' "$CHAT_MODEL"
