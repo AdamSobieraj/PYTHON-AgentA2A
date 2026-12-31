@@ -109,7 +109,11 @@ jobs:
           output: trivy-filesystem.sarif
 
       - name: Publish filesystem scan report
-        if: always()
+        # always() keeps the report published when the scan above fails on
+        # findings; the hashFiles guard keeps a scan that never produced a file
+        # (e.g. an earlier step failed) from raising a "Path does not exist"
+        # annotation on top of the real error.
+        if: always() && hashFiles('trivy-filesystem.sarif') != ''
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-filesystem.sarif
@@ -146,7 +150,9 @@ jobs:
           output: trivy-image.sarif
 
       - name: Publish image scan report
-        if: always()
+        # See the filesystem job above: always() to publish findings, hashFiles
+        # to stay quiet when the scan produced no file at all.
+        if: always() && hashFiles('trivy-image.sarif') != ''
         uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
         with:
           sarif_file: trivy-image.sarif

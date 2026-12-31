@@ -1,0 +1,34 @@
+# Pinned gitleaks ruleset for PYTHON-AgentA2A (CLAUDE.md, "security.yml":
+# "pinned ruleset .gitleaks.toml, baseline allowlist only for reviewed false
+# positives — never disabled globally").
+#
+# Verified against gitleaks 8.30.1, the version CI installs (.github/workflows/ci.yml).
+# The upstream ruleset is inherited untouched via [extend]; everything below is an
+# additive baseline entry, each one naming the exact reviewed value it forgives.
+
+[extend]
+# Start from the upstream rules so a new gitleaks release keeps improving the
+# default detection; only the entries below are relaxed.
+useDefault = true
+
+# ---------------------------------------------------------------------------
+# Baseline: reviewed false positives
+# ---------------------------------------------------------------------------
+# `.env.example` is a committed template, so placeholder values live in the
+# working tree *and* in every past commit that ever held them. CI checks out with
+# `fetch-depth: 0` and scans the full history, so fixing the current file alone
+# does not turn the job green — the old blob stays reachable through the log.
+#
+# Reviewed 2026-12-31: `LANGFUSE_SECRET_KEY=lf_sk_1234567890` is a made-up
+# placeholder, not a credential (a real Langfuse secret key is a long random
+# string; this is a ten-digit sequence). The template now carries
+# `lf_sk_replace_me`, which the default ruleset does not flag; the entry below
+# exists only so the historical commits stop failing the job.
+#
+# It matches that one literal and nothing else. Do not widen it to a pattern such
+# as `lf_sk_.*`, and do not add a path allowlist for `.env.example`: either would
+# blind the scanner to every real secret committed to the template from now on.
+[[allowlists]]
+description = "Reviewed placeholder in .env.example history (Langfuse sk_ digits), not a credential"
+regexTarget = "match"
+regexes = ['''lf_sk_1234567890''']
